@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shashan Dev – Media Downloader</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@300;400;500&display=swap');
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  :root{--bg:#0a0a0f;--surface:#111118;--card:#16161f;--border:#2a2a38;--accent:#7c5cfc;--accent2:#fc5c7d;--glow:rgba(124,92,252,0.35);--text:#f0f0f8;--muted:#7070a0}
+  body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+  body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;background:radial-gradient(ellipse 80% 50% at 20% -10%,rgba(124,92,252,.18) 0%,transparent 60%),radial-gradient(ellipse 60% 40% at 80% 110%,rgba(252,92,125,.13) 0%,transparent 55%)}
+  .wrapper{position:relative;z-index:1;max-width:760px;margin:0 auto;padding:0 20px 60px}
+  header{text-align:center;padding:56px 0 36px}
+  .logo-badge{display:inline-flex;align-items:center;gap:8px;background:rgba(124,92,252,.12);border:1px solid rgba(124,92,252,.35);border-radius:100px;padding:6px 16px;margin-bottom:24px;font-size:12px;font-weight:500;color:#b09eff;letter-spacing:.06em;text-transform:uppercase}
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--accent);animation:pulse 2s infinite}
+  h1{font-family:'Space Grotesk',sans-serif;font-size:clamp(2rem,6vw,3rem);font-weight:700;line-height:1.1;letter-spacing:-.03em;background:linear-gradient(135deg,#fff 30%,#b09eff 80%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+  .subtitle{margin-top:12px;color:var(--muted);font-size:15px;font-weight:300}
+  .admin-tag{display:inline-flex;align-items:center;gap:6px;margin-top:16px;background:linear-gradient(135deg,rgba(124,92,252,.15),rgba(252,92,125,.15));border:1px solid rgba(255,255,255,.08);border-radius:100px;padding:5px 14px;font-size:12px;color:#c0b0ff}
+  .platforms{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:28px 0 0}
+  .pill{display:flex;align-items:center;gap:6px;padding:6px 14px;border-radius:100px;font-size:12px;font-weight:500;border:1px solid var(--border);background:var(--card);cursor:pointer;transition:all .2s;user-select:none}
+  .pill:hover,.pill.active{border-color:var(--accent);background:rgba(124,92,252,.12);color:#c0b0ff;box-shadow:0 0 12px rgba(124,92,252,.2)}
+  .input-section{margin-top:32px}
+  .input-wrap{display:flex;background:var(--card);border:1px solid var(--border);border-radius:14px;overflow:hidden;transition:border-color .2s,box-shadow .2s}
+  .input-wrap:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--glow)}
+  .input-wrap input{flex:1;background:transparent;border:none;outline:none;padding:18px 20px;font-size:14px;color:var(--text);font-family:'Inter',sans-serif}
+  .input-wrap input::placeholder{color:var(--muted)}
+  .paste-btn{background:none;border:none;padding:0 16px;color:var(--muted);cursor:pointer;font-size:12px;font-weight:500;border-left:1px solid var(--border);transition:color .2s;white-space:nowrap}
+  .paste-btn:hover{color:var(--text)}
+  .btn-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  @media(max-width:480px){.btn-row{grid-template-columns:1fr}}
+  .dl-btn{display:flex;align-items:center;justify-content:center;gap:8px;padding:16px;border:none;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-family:'Space Grotesk',sans-serif;font-size:15px;font-weight:600;cursor:pointer;transition:opacity .2s,transform .15s;box-shadow:0 4px 24px rgba(124,92,252,.35)}
+  .dl-btn:hover{opacity:.9;transform:translateY(-1px)}
+  .dl-btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+  .cap-btn{display:flex;align-items:center;justify-content:center;gap:8px;padding:16px;border:1px solid var(--accent);border-radius:12px;background:rgba(124,92,252,.1);color:#c0b0ff;font-family:'Space Grotesk',sans-serif;font-size:15px;font-weight:600;cursor:pointer;transition:all .2s}
+  .cap-btn:hover{background:rgba(124,92,252,.22)}
+  .cap-btn:disabled{opacity:.5;cursor:not-allowed}
+  .result-card,.caption-card{margin-top:20px;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px;display:none;animation:fadeIn .3s ease}
+  .caption-card{border-color:rgba(124,92,252,.4)}
+  .result-card.show,.caption-card.show{display:block}
+  .result-platform{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:500;color:var(--muted);margin-bottom:14px;text-transform:uppercase;letter-spacing:.08em}
+  .result-platform .badge{background:rgba(124,92,252,.15);border:1px solid rgba(124,92,252,.3);border-radius:6px;padding:2px 8px;color:#b09eff}
+  .format-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  @media(max-width:480px){.format-grid{grid-template-columns:1fr}}
+  .format-btn{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:var(--surface);border:1px solid var(--border);border-radius:10px;text-decoration:none;color:var(--text);font-size:13px;transition:all .2s;cursor:pointer}
+  .format-btn:hover{border-color:var(--accent);background:rgba(124,92,252,.08)}
+  .fmt-label{font-weight:500}
+  .fmt-info{font-size:11px;color:var(--muted);margin-top:2px}
+  .fmt-icon{font-size:18px}
+  .status-msg{padding:14px 16px;border-radius:10px;font-size:13px;display:flex;align-items:center;gap:10px}
+  .status-msg.info{background:rgba(124,92,252,.1);color:#b09eff}
+  .status-msg.loading{background:rgba(255,255,255,.05);color:var(--muted)}
+  .spinner{width:16px;height:16px;border-radius:50%;border:2px solid rgba(255,255,255,.2);border-top-color:var(--accent);animation:spin .8s linear infinite;flex-shrink:0}
+  .video-info{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:14px;display:none}
+  .video-info.show{display:block}
+  .vi-title{font-size:14px;font-weight:600;color:var(--text);margin-bottom:4px;line-height:1.4}
+  .vi-meta{font-size:11px;color:var(--muted)}
+  .caption-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+  .caption-title{font-family:'Space Grotesk',sans-serif;font-size:13px;font-weight:600;color:#b09eff;display:flex;align-items:center;gap:6px}
+  .caption-copy{background:rgba(124,92,252,.15);border:1px solid rgba(124,92,252,.3);border-radius:8px;padding:6px 12px;font-size:12px;color:#b09eff;cursor:pointer;transition:all .2s}
+  .caption-copy:hover{background:rgba(124,92,252,.3)}
+  .caption-tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+  .ctab{padding:5px 12px;border-radius:100px;font-size:11px;font-weight:500;border:1px solid var(--border);background:var(--surface);color:var(--muted);cursor:pointer;transition:all .2s}
+  .ctab.active,.ctab:hover{border-color:var(--accent);background:rgba(124,92,252,.12);color:#c0b0ff}
+  .caption-text{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px;font-size:14px;line-height:1.8;color:var(--text);white-space:pre-wrap;word-break:break-word;min-height:80px}
+  .caption-source{font-size:11px;color:var(--muted);margin-top:8px;display:flex;align-items:center;gap:4px}
+  .regen-btn{display:flex;align-items:center;gap:6px;margin-top:12px;background:none;border:1px solid var(--border);border-radius:8px;padding:8px 14px;color:var(--muted);font-size:12px;cursor:pointer;transition:all .2s}
+  .regen-btn:hover{border-color:var(--accent);color:#c0b0ff}
+  .howto{margin-top:40px;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:24px}
+  .howto h2{font-family:'Space Grotesk',sans-serif;font-size:15px;font-weight:600;margin-bottom:18px;color:var(--text);display:flex;align-items:center;gap:8px}
+  .steps{display:flex;flex-direction:column;gap:12px}
+  .step{display:flex;gap:14px;align-items:flex-start}
+  .step-num{width:26px;height:26px;border-radius:50%;background:rgba(124,92,252,.2);border:1px solid rgba(124,92,252,.4);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#b09eff;flex-shrink:0;margin-top:2px}
+  .step p{font-size:13px;color:var(--muted);line-height:1.6}
+  .step p strong{color:var(--text);font-weight:500}
+  .supported{margin-top:16px;padding-top:16px;border-top:1px solid var(--border);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .supported span{font-size:11px;color:var(--muted)}
+  .chip{background:rgba(255,255,255,.05);border:1px solid var(--border);border-radius:6px;padding:2px 8px;font-size:11px;color:var(--muted)}
+  footer{margin-top:48px;text-align:center;font-size:12px;color:var(--muted);line-height:2;border-top:1px solid var(--border);padding-top:24px}
+  footer strong{color:var(--text)}
+  footer .heart{color:var(--accent2)}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+</style>
+</head>
+<body>
+<div class="wrapper">
+  <header>
+    <div class="logo-badge"><span class="dot"></span>Free · No Sign-in · Fast</div>
+    <h1>Media Downloader</h1>
+    <p class="subtitle">Download videos & get real captions from your favourite platforms</p>
+    <div class="admin-tag">☘️ Admin: <strong>SHASHAN DEV</strong></div>
+    <div class="platforms">
+      <div class="pill active" onclick="selectPill(this,'tiktok')">🎵 TikTok</div>
+      <div class="pill" onclick="selectPill(this,'facebook')">📘 Facebook</div>
+      <div class="pill" onclick="selectPill(this,'instagram')">📸 Instagram</div>
+      <div class="pill" onclick="selectPill(this,'youtube')">▶️ YouTube</div>
+      <div class="pill" onclick="selectPill(this,'ytmusic')">🎶 YT Music</div>
+    </div>
+  </header>
+
+  <section class="input-section">
+    <div class="input-wrap">
+      <input type="url" id="urlInput" placeholder="Paste your video link here…" autocomplete="off" spellcheck="false">
+      <button class="paste-btn" onclick="pasteURL()">📋 Paste</button>
+    </div>
+    <div class="btn-row">
+      <button class="dl-btn" onclick="handleDownload()" id="dlBtn">⬇️ Get Download Links</button>
+      <button class="cap-btn" onclick="handleCaption()" id="capBtn">✨ Get Caption</button>
+    </div>
+  </section>
+
+  <div class="result-card" id="resultCard">
+    <div class="result-platform">
+      <span id="detectedPlatform">Detected platform</span>
+      <span class="badge" id="platformBadge">—</span>
+    </div>
+    <div id="resultContent"></div>
+  </div>
+
+  <div class="caption-card" id="captionCard">
+    <div class="caption-header">
+      <div class="caption-title">✨ Video Caption</div>
+      <button class="caption-copy" onclick="copyCaption()" id="copyBtn">📋 Copy</button>
+    </div>
+    <div class="video-info" id="videoInfo">
+      <div class="vi-title" id="viTitle"></div>
+      <div class="vi-meta" id="viMeta"></div>
+    </div>
+    <div class="caption-tabs" id="captionTabs" style="display:none">
+      <div class="ctab active" onclick="switchTone(this,'original')">📝 Original</div>
+      <div class="ctab" onclick="switchTone(this,'engaging')">🔥 Engaging</div>
+      <div class="ctab" onclick="switchTone(this,'funny')">😂 Funny</div>
+      <div class="ctab" onclick="switchTone(this,'aesthetic')">🌸 Aesthetic</div>
+      <div class="ctab" onclick="switchTone(this,'sinhala')">🇱🇰 Sinhala</div>
+    </div>
+    <div class="caption-text" id="captionText"></div>
+    <div class="caption-source" id="captionSource"></div>
+    <button class="regen-btn" id="regenBtn" style="display:none" onclick="regenerateCaption()">🔄 Regenerate</button>
+  </div>
+
+  <div class="howto">
+    <h2>📖 How to use</h2>
+    <div class="steps">
+      <div class="step"><div class="step-num">1</div><p>Copy a video link from <strong>TikTok, Facebook, Instagram, YouTube, or YT Music</strong>.</p></div>
+      <div class="step"><div class="step-num">2</div><p>Paste it above → <strong>⬇️ Get Download Links</strong> to download the video.</p></div>
+      <div class="step"><div class="step-num">3</div><p>Tap <strong>✨ Get Caption</strong> — YouTube videos show the <em>real</em> title & description, others get an AI-written caption!</p></div>
+      <div class="step"><div class="step-num">4</div><p>For non-YouTube links, switch tone (Engaging / Funny / Aesthetic / Sinhala) and <strong>📋 Copy</strong>!</p></div>
+    </div>
+    <div class="supported">
+      <span>Powered by:</span>
+      <span class="chip">cobalt.tools</span><span class="chip">Claude AI ✨</span>
+    </div>
+  </div>
+
+  <footer>Built with <span class="heart">♥</span> by <strong>Shashan Dev</strong><br>For personal use only · Respect copyright & content creator rights</footer>
+</div>
+
+<script>
+let selectedPlatform='tiktok', currentTone='original', currentURL='', captionCache={}, realCaption='';
+
+function selectPill(el,p){document.querySelectorAll('.pill').forEach(x=>x.classList.remove('active'));el.classList.add('active');selectedPlatform=p}
+async function pasteURL(){try{const t=await navigator.clipboard.readText();document.getElementById('urlInput').value=t}catch{document.getElementById('urlInput').focus()}}
+document.getElementById('urlInput').addEventListener('keydown',e=>{if(e.key==='Enter')handleDownload()});
+
+function detectKey(url){
+  if(url.includes('music.youtube.com'))return 'ytmusic';
+  if(url.includes('youtube.com')||url.includes('youtu.be'))return 'youtube';
+  if(url.includes('tiktok.com'))return 'tiktok';
+  if(url.includes('facebook.com')||url.includes('fb.watch'))return 'facebook';
+  if(url.includes('instagram.com'))return 'instagram';
+  return selectedPlatform;
+}
+function detectLabel(url){
+  const map={tiktok:'TikTok',facebook:'Facebook',instagram:'Instagram',youtube:'YouTube',ytmusic:'YouTube Music'};
+  return map[detectKey(url)]||'Video';
+}
+
+function showDlStatus(type,msg){
+  const card=document.getElementById('resultCard');card.classList.add('show');
+  document.getElementById('detectedPlatform').textContent='Status';
+  document.getElementById('platformBadge').textContent='—';
+  document.getElementById('resultContent').innerHTML=`<div class="status-msg ${type}">${msg}</div>`;
+}
+
+// ── REAL DOWNLOAD (stays on this site, no redirect) ──
+async function handleDownload(){
+  const url=document.getElementById('urlInput').value.trim();
+  if(!url){showDlStatus('info','🔗 Please paste a video URL first.');return}
+  currentURL=url;
+
+  const card=document.getElementById('resultCard');card.classList.add('show');
+  document.getElementById('detectedPlatform').textContent='Platform detected:';
+  document.getElementById('platformBadge').textContent=detectLabel(url);
+  document.getElementById('resultContent').innerHTML=`<div class="status-msg loading"><div class="spinner"></div>Real download link ganna try karanawa…</div>`;
+
+  const btn=document.getElementById('dlBtn');btn.disabled=true;
+
+  try{
+    const res=await fetch('/.netlify/functions/download',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({url})
+    });
+    const data=await res.json();
+    btn.disabled=false;
+
+    if(data.error){
+      document.getElementById('resultContent').innerHTML=`<div class="status-msg info">⚠️ ${data.error}</div>`;
+      return;
+    }
+
+    document.getElementById('platformBadge').textContent='Ready ✅';
+
+    const proxyLink = `/.netlify/functions/proxy-download?url=${encodeURIComponent(data.downloadUrl)}`;
+
+    document.getElementById('resultContent').innerHTML=`
+      <div class="format-grid">
+        <a class="format-btn" href="${proxyLink}" download="video.mp4">
+          <div><div class="fmt-label">⬇️ Download Video</div><div class="fmt-info">Direct download to your device</div></div>
+          <span class="fmt-icon">🎬</span>
+        </a>
+      </div>
+      <div class="status-msg info" style="margin-top:12px;font-size:12px;">✅ Click karanna gaman file eka direct download wenawa — wena site ekak yanne nehe.</div>`;
+  }catch(err){
+    btn.disabled=false;
+    document.getElementById('resultContent').innerHTML=`<div class="status-msg info">⚠️ Download eka fail unaa. Try again, or link eka check karanna.</div>`;
+  }
+}
+
+// ── Extract YouTube video ID ──
+function getYouTubeID(url){
+  const m=url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?.*v=|embed\/|v\/|shorts\/))([a-zA-Z0-9_-]{11})/);
+  return m?m[1]:null;
+}
+
+// ── Caption ──
+async function handleCaption(){
+  const url=document.getElementById('urlInput').value.trim();
+  if(!url){alert('Please paste a video URL first!');return}
+  currentURL=url;captionCache={};realCaption='';
+  const card=document.getElementById('captionCard');card.classList.add('show');
+  document.getElementById('videoInfo').classList.remove('show');
+  document.getElementById('captionTabs').style.display='none';
+  document.getElementById('regenBtn').style.display='none';
+  document.getElementById('captionSource').textContent='';
+  document.getElementById('captionText').innerHTML=`<div class="status-msg loading" style="background:none;padding:0"><div class="spinner"></div>&nbsp;Caption fetch wenawa…</div>`;
+
+  const key=detectKey(url);
+
+  if(key==='youtube'||key==='ytmusic'){
+    await fetchYouTubeCaption(url);
+  } else {
+    document.getElementById('captionTabs').style.display='flex';
+    document.getElementById('regenBtn').style.display='flex';
+    document.querySelectorAll('.ctab').forEach((t,i)=>t.classList.toggle('active',i===1));
+    currentTone='engaging';
+    await generateAICaption(url,'engaging');
+  }
+}
+
+async function fetchYouTubeCaption(url){
+  const vid=getYouTubeID(url);
+  if(!vid){
+    document.getElementById('captionText').textContent='YouTube video ID eka ganna bari una. Link eka check karanna.';
+    return;
+  }
+
+  try{
+    const prompt=`You are a helpful assistant. The user wants to know the title and description/caption of this YouTube video: ${url}
+
+Please provide:
+1. The video title
+2. The full video description/caption as posted by the creator
+
+Format your response EXACTLY like this JSON (no markdown, no extra text):
+{"title":"VIDEO TITLE HERE","description":"FULL DESCRIPTION HERE","channel":"CHANNEL NAME"}
+
+If you cannot find the exact description, provide the best caption/description you can based on the video title and content.`;
+
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        model:'claude-sonnet-4-6',
+        max_tokens:1000,
+        tools:[{type:'web_search_20250305',name:'web_search'}],
+        messages:[{role:'user',content:prompt}]
+      })
+    });
+    const data=await res.json();
+    const fullText=data.content?.map(b=>b.text||'').join('');
+
+    let info={title:'',description:'',channel:''};
+    try{
+      const clean=fullText.replace(/```json|```/g,'').trim();
+      const jsonMatch=clean.match(/\{[\s\S]*\}/);
+      if(jsonMatch)info=JSON.parse(jsonMatch[0]);
+    }catch(e){
+      document.getElementById('captionText').textContent=fullText||'Caption ganna bari una.';
+      document.getElementById('captionSource').innerHTML='🤖 Claude AI (web search)';
+      return;
+    }
+
+    if(info.title){
+      document.getElementById('viTitle').textContent=info.title;
+      document.getElementById('viMeta').textContent=(info.channel?'📺 '+info.channel:'')+' · YouTube';
+      document.getElementById('videoInfo').classList.add('show');
+    }
+    realCaption=info.description||info.title||'';
+    captionCache['original']=realCaption;
+    document.getElementById('captionText').textContent=realCaption||'Description thiyennahe.';
+    document.getElementById('captionSource').innerHTML='📺 Real caption from YouTube video';
+
+    document.getElementById('captionTabs').style.display='flex';
+    document.getElementById('regenBtn').style.display='flex';
+    document.querySelectorAll('.ctab').forEach((t,i)=>t.classList.toggle('active',i===0));
+    currentTone='original';
+
+  }catch(err){
+    document.getElementById('captionText').textContent='Caption ganna bari una. Otra karanna.';
+  }
+}
+
+async function generateAICaption(url,tone){
+  const cKey=url+'_'+tone;
+  if(captionCache[cKey]){document.getElementById('captionText').textContent=captionCache[cKey];return}
+  const el=document.getElementById('captionText');
+  el.innerHTML=`<div class="status-msg loading" style="background:none;padding:0"><div class="spinner"></div>&nbsp;AI caption generate wenawa…</div>`;
+  const platform=detectLabel(url);
+  const tones={
+    engaging:'Write an engaging, viral-worthy social media caption with emojis and 5-8 relevant hashtags.',
+    funny:'Write a funny, humorous caption with jokes and fun emojis and hashtags.',
+    aesthetic:'Write a beautiful, aesthetic, poetic caption with soft emojis and aesthetic hashtags.',
+    motivational:'Write an inspiring, motivational caption with powerful words, fire emojis and hashtags.',
+    sinhala:'Write a caption in Sinhala language (Sinhala script ලෙස), suitable for Sri Lankan audience, with Sinhala hashtags and emojis.'
+  };
+  const prompt=`You are a social media caption writer. A user shared a ${platform} video link: ${url}
+
+Generate a perfect social media caption.
+Tone: ${tones[tone]||tones.engaging}
+
+Rules:
+- 2-4 sentences max
+- Include 5-8 relevant hashtags
+- Include appropriate emojis throughout
+- Sound natural and engaging
+- TikTok = trendy; Instagram = lifestyle/aesthetic; Facebook = relatable
+- Output ONLY the caption text, absolutely nothing else`;
+
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({model:'claude-sonnet-4-6',max_tokens:1000,messages:[{role:'user',content:prompt}]})
+    });
+    const data=await res.json();
+    const caption=data.content?.map(b=>b.text||'').join('')||'Caption generate karanna bari una.';
+    captionCache[cKey]=caption;
+    el.textContent=caption;
+    document.getElementById('captionSource').innerHTML='🤖 Generated by Claude AI';
+  }catch{
+    el.textContent='Caption generate karanna bari una. Internet connection check karanna.';
+  }
+}
+
+async function switchTone(el,tone){
+  document.querySelectorAll('.ctab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');currentTone=tone;
+  if(!currentURL)return;
+  const key=detectKey(currentURL);
+  if(tone==='original'&&(key==='youtube'||key==='ytmusic')){
+    document.getElementById('captionText').textContent=captionCache['original']||realCaption||'Original caption thiyennahe.';
+    document.getElementById('captionSource').innerHTML='📺 Real caption from YouTube video';
+    return;
+  }
+  const cKey=currentURL+'_'+tone;
+  if(captionCache[cKey]){document.getElementById('captionText').textContent=captionCache[cKey];return}
+  const el2=document.getElementById('captionText');
+  el2.innerHTML=`<div class="status-msg loading" style="background:none;padding:0"><div class="spinner"></div>&nbsp;Rewriting…</div>`;
+  const tones={
+    engaging:'Rewrite as an engaging, viral social media caption with emojis and hashtags.',
+    funny:'Rewrite as a funny, humorous caption with jokes and fun emojis.',
+    aesthetic:'Rewrite as a beautiful, aesthetic, poetic caption with soft emojis and hashtags.',
+    motivational:'Rewrite as an inspiring, motivational caption with powerful words and fire emojis.',
+    sinhala:'Rewrite in Sinhala language (Sinhala script), for Sri Lankan audience, with hashtags and emojis.'
+  };
+  const source=captionCache['original']||realCaption||currentURL;
+  const prompt=`Original caption/title: "${source}"
+
+${tones[tone]||tones.engaging}
+
+Output ONLY the new caption, nothing else.`;
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({model:'claude-sonnet-4-6',max_tokens:1000,messages:[{role:'user',content:prompt}]})
+    });
+    const data=await res.json();
+    const c=data.content?.map(b=>b.text||'').join('')||'Caption generate karanna bari una.';
+    captionCache[cKey]=c;el2.textContent=c;
+    document.getElementById('captionSource').innerHTML='🤖 Rewritten by Claude AI';
+  }catch{el2.textContent='Bari una. Otra karanna.';}
+}
+
+function regenerateCaption(){
+  if(!currentURL)return;
+  const cKey=currentURL+'_'+currentTone;
+  delete captionCache[cKey];
+  const key=detectKey(currentURL);
+  if(currentTone==='original'&&(key==='youtube'||key==='ytmusic')){fetchYouTubeCaption(currentURL);return}
+  generateAICaption(currentURL,currentTone);
+}
+
+async function copyCaption(){
+  const text=document.getElementById('captionText').textContent;
+  try{
+    await navigator.clipboard.writeText(text);
+    const btn=document.getElementById('copyBtn');btn.textContent='✅ Copied!';
+    setTimeout(()=>{btn.textContent='📋 Copy'},2000);
+  }catch{alert('Manual copy karanna.');}
+}
+</script>
+</body>
+</html>
